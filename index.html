@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PacketPulse — PCAP Traffic & HTTP Payload Analyzer</title>
+  <meta name="description" content="High-Performance Network Traffic Telemetry Analyzer & PCAP HTTP Payload Inspector">
+  
+  <!-- FontAwesome & Chart.js CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand-wrap">
+      <div class="brand-icon">⚡</div>
+      <div class="brand-text">
+        <h2>PacketPulse</h2>
+        <p>Telemetry Engine v1.0</p>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <div class="nav-item active"><i class="fa-solid fa-chart-line"></i> Dashboard</div>
+      <div class="nav-item"><i class="fa-solid fa-network-wired"></i> Concurrent Clients</div>
+      <div class="nav-item"><i class="fa-solid fa-code"></i> HTTP Inspector</div>
+      <div class="nav-item"><i class="fa-solid fa-shield-halved"></i> Anomaly Alerts</div>
+    </nav>
+
+    <div class="engine-status-box">
+      <div class="status-indicator">
+        <div class="dot-pulse"></div>
+        Engine Active
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">5 Clients Connected</div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- Topbar Header -->
+    <header class="topbar-header">
+      <div class="topbar-title">
+        <h1>PCAP Network Telemetry Analyzer</h1>
+        <p>Real-time packet inspection & HTTP payload diagnostics</p>
+      </div>
+      <div class="controls-row">
+        <button class="btn-cyber btn-cyan" onclick="captureSimulatedPacket()">
+          <i class="fa-solid fa-bolt"></i> Live Packet Capture
+        </button>
+        <button class="btn-cyber btn-outline" onclick="location.reload()">
+          <i class="fa-solid fa-arrows-rotate"></i> Reset Stream
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Grid -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Ingested Packets</div>
+        <div class="stat-value" id="stat-total-packets">0</div>
+        <div class="stat-sub">Ingested PCAP traces</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Bandwidth</div>
+        <div class="stat-value" id="stat-total-bytes">0 KB</div>
+        <div class="stat-sub">Aggregated client payload</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">HTTP Telemetry Frames</div>
+        <div class="stat-value" id="stat-http-count" style="color:var(--accent-green);">0</div>
+        <div class="stat-sub">HTTP/1.1 Parsed Payloads</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Flagged Anomalies</div>
+        <div class="stat-value" id="stat-anomaly-count" style="color:var(--accent-warn);">0</div>
+        <div class="stat-sub">High payload / Error codes</div>
+      </div>
+    </section>
+
+    <!-- Visualizations & Client List -->
+    <section class="grid-2">
+      <!-- Client Throughput Chart -->
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-chart-column" style="color:var(--accent-cyan);"></i> Concurrent Client Bandwidth Throughput</div>
+        </div>
+        <canvas id="chart-throughput" height="130"></canvas>
+      </div>
+
+      <!-- Protocol Breakdown -->
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-pie-chart" style="color:var(--accent-purple);"></i> Protocol Breakdown</div>
+        </div>
+        <canvas id="chart-proto" height="140"></canvas>
+      </div>
+    </section>
+
+    <!-- Concurrent Clients & Deep Inspection Row -->
+    <section class="grid-2">
+      <!-- Deep Packet Table -->
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-list-check" style="color:var(--accent-cyan);"></i> Ingested Packet Telemetry Stream</div>
+          <div style="display:flex; gap:10px;">
+            <select id="filter-proto" style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px;">
+              <option value="ALL">All Protocols</option>
+              <option value="HTTP">HTTP Only</option>
+              <option value="TCP">TCP Only</option>
+              <option value="UDP">UDP Only</option>
+            </select>
+            <input type="text" id="filter-search" placeholder="Filter by IP / URI..." style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px; width:170px;">
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="packet-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Source (IP:Port)</th>
+                <th>Destination</th>
+                <th>Proto</th>
+                <th>Length</th>
+                <th>HTTP Request / Status</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="packet-table-body">
+              <!-- Dynamically rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Concurrent Clients Box -->
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-users" style="color:var(--accent-green);"></i> Concurrent Clients (5 Active)</div>
+        </div>
+        <div class="client-list" id="client-list-container">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Deep Packet Inspection Modal -->
+  <div class="modal-overlay" id="inspect-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-microchip"></i> Deep Packet Inspection Payload</div>
+        <div class="modal-close" onclick="closeModal()">✕</div>
+      </div>
+      <div id="modal-packet-meta" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.6;"></div>
+      <div class="payload-preview" id="modal-payload-preview">Loading packet binary telemetry...</div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="btn-cyber btn-outline" onclick="closeModal()">Close Inspector</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
