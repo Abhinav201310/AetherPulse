@@ -14,14 +14,49 @@ const CLIENT_IPS = [
 
 let packetsData = [];
 let charts = {};
+let currentTab = 'dashboard';
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
-  generateInitialPackets(35);
+  generateInitialPackets(40);
   initCharts();
   renderDashboard();
   setupEventListeners();
 });
+
+// Tab Switcher Router
+function switchTab(tabId) {
+  currentTab = tabId;
+
+  // Update Nav Active state
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.tab === tabId);
+  });
+
+  // Update Tab Pages Visibility
+  document.querySelectorAll('.tab-page').forEach(page => {
+    page.style.display = page.id === `tab-${tabId}` ? 'block' : 'none';
+  });
+
+  // Update Topbar Titles
+  const titles = {
+    dashboard: { main: 'AetherPulse — Cyber Network Telemetry Pro', sub: 'Real-time packet inspection & HTTP payload diagnostics' },
+    clients: { main: 'Concurrent Client Matrix', sub: 'Detailed bandwidth throughput analysis across 5 active client streams' },
+    http: { main: 'HTTP Payload Deep Inspector', sub: 'Extracted HTTP/1.1 request & response telemetry metrics' },
+    anomalies: { main: 'Automated Threat & Anomaly Diagnostics', sub: 'Flagged high payload spurts & server error diagnostics' }
+  };
+
+  if (titles[tabId]) {
+    document.getElementById('page-title').textContent = titles[tabId].main;
+    document.getElementById('page-subtitle').textContent = titles[tabId].sub;
+  }
+
+  // Trigger View Renderers
+  if (tabId === 'dashboard') renderDashboard();
+  if (tabId === 'clients') renderClientsTab();
+  if (tabId === 'http') renderHttpTab();
+  if (tabId === 'anomalies') renderAnomaliesTab();
+}
 
 // Generate Simulated PCAP Telemetry Stream
 function generateInitialPackets(count) {
@@ -57,7 +92,6 @@ function generateInitialPackets(count) {
 
 // Render Dashboard Metrics & Tables
 function renderDashboard() {
-  // Stat Counters
   const totalPackets = packetsData.length;
   const totalBytes = packetsData.reduce((acc, p) => acc + p.len, 0);
   const totalKb = (totalBytes / 1024).toFixed(1);
@@ -74,7 +108,7 @@ function renderDashboard() {
   updateCharts();
 }
 
-// Render 5 Concurrent Client Throughput List
+// Render 5 Concurrent Client Throughput List (Dashboard Mini View)
 function renderClientList() {
   const container = document.getElementById('client-list-container');
   if (!container) return;
@@ -148,6 +182,106 @@ function renderPacketTable() {
   }).join('');
 }
 
+// ===== RENDER TAB 2: CONCURRENT CLIENTS FULL MATRIX =====
+function renderClientsTab() {
+  const grid = document.getElementById('full-clients-grid');
+  if (!grid) return;
+
+  const totalBytes = packetsData.reduce((acc, p) => acc + p.len, 0) || 1;
+
+  grid.innerHTML = CLIENT_IPS.map(ip => {
+    const clientPkts = packetsData.filter(p => p.src.startsWith(ip));
+    const bytes = clientPkts.reduce((a, b) => a + b.len, 0);
+    const kb = (bytes / 1024).toFixed(1);
+    const pct = Math.round((bytes / totalBytes) * 100);
+    const tcpCount = clientPkts.filter(p => p.proto === 'TCP').length;
+    const udpCount = clientPkts.filter(p => p.proto === 'UDP').length;
+    const httpCount = clientPkts.filter(p => p.proto === 'HTTP').length;
+
+    return `
+      <div class="card-panel" style="background:var(--bg-sidebar);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="font-family:var(--font-mono); font-weight:700; font-size:16px; color:var(--accent-cyan);">${ip}</div>
+          <span class="client-badge bg-http">STREAM ACTIVE</span>
+        </div>
+        <div style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:#fff; margin-bottom:4px;">${kb} KB</div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">${clientPkts.length} packets ingested (${pct}% of total traffic)</div>
+        
+        <div style="background:rgba(255,255,255,0.05); height:6px; border-radius:99px; overflow:hidden; margin-bottom:16px;">
+          <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));"></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
+          <span>TCP: <strong style="color:var(--accent-blue);">${tcpCount}</strong></span>
+          <span>UDP: <strong style="color:var(--accent-purple);">${udpCount}</strong></span>
+          <span>HTTP: <strong style="color:var(--accent-green);">${httpCount}</strong></span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== RENDER TAB 3: HTTP INSPECTOR FULL TAB =====
+function renderHttpTab() {
+  const httpPackets = packetsData.filter(p => p.proto === 'HTTP');
+  const count200 = httpPackets.filter(p => p.status === '200 OK').length;
+  const count404 = httpPackets.filter(p => p.status === '404 Not Found').length;
+  const count500 = httpPackets.filter(p => p.status === '500 Server Error').length;
+
+  document.getElementById('http-tab-total').textContent = httpPackets.length;
+  document.getElementById('http-tab-200').textContent = count200;
+  document.getElementById('http-tab-404').textContent = count404;
+  document.getElementById('http-tab-500').textContent = count500;
+
+  const tbody = document.getElementById('http-inspector-table-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = httpPackets.map(p => `
+    <tr onclick="inspectPacket(${p.id})">
+      <td>#${p.id}</td>
+      <td style="color:var(--text-muted);">${p.timestamp}</td>
+      <td><span style="color:var(--accent-cyan); font-weight:700;">${p.method}</span></td>
+      <td style="font-family:var(--font-mono); color:#fff;">${p.uri || '/'}</td>
+      <td>
+        <span class="proto-tag" style="${p.status === '500 Server Error' ? 'background:rgba(255,61,113,0.2);color:var(--accent-warn);' : p.status === '404 Not Found' ? 'background:rgba(255,170,0,0.2);color:var(--accent-orange);' : 'background:rgba(0,230,118,0.2);color:var(--accent-green);'}">
+          ${p.status || '200 OK'}
+        </span>
+      </td>
+      <td style="font-family:var(--font-mono);">${p.src}</td>
+      <td>${p.len} Bytes</td>
+      <td><button class="btn-cyber btn-outline" style="padding:3px 10px; font-size:11px;" onclick="event.stopPropagation(); inspectPacket(${p.id})">Inspect Payload</button></td>
+    </tr>
+  `).join('');
+}
+
+// ===== RENDER TAB 4: ANOMALY ALERTS FULL TAB =====
+function renderAnomaliesTab() {
+  const anomalies = packetsData.filter(p => p.anomaly);
+  const tbody = document.getElementById('anomaly-table-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = anomalies.map(p => {
+    const is500 = p.status === '500 Server Error';
+    const is404 = p.status === '404 Not Found';
+    const typeText = is500 ? 'HTTP 500 Internal Server Exception' : is404 ? 'HTTP 404 Endpoint Scan' : 'High Payload Spurt (>1100 B)';
+    const severity = is500 ? 'CRITICAL' : is404 ? 'WARNING' : 'HIGH';
+    const sevColor = is500 ? 'background:var(--accent-warn);color:#000;' : is404 ? 'background:var(--accent-orange);color:#000;' : 'background:var(--accent-cyan);color:#000;';
+    const recommendation = is500 ? 'Check server API stack trace & error logs' : is404 ? 'Audit endpoint router for broken link scan' : 'Inspect payload buffer overflow risks';
+
+    return `
+      <tr>
+        <td>#EVT-${p.id}</td>
+        <td style="color:var(--text-muted);">${p.timestamp}</td>
+        <td style="font-family:var(--font-mono); color:var(--accent-cyan);">${p.src}</td>
+        <td><strong>${typeText}</strong></td>
+        <td>${p.len} Bytes</td>
+        <td><span class="client-badge" style="${sevColor}">${severity}</span></td>
+        <td style="font-size:12px; color:var(--text-muted);">${recommendation}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
 // Inspect Packet Payload Modal Handler
 function inspectPacket(packetId) {
   const packet = packetsData.find(p => p.id === packetId);
@@ -210,12 +344,14 @@ function captureSimulatedPacket() {
     anomaly: isAnomaly
   });
 
-  renderDashboard();
+  if (currentTab === 'dashboard') renderDashboard();
+  if (currentTab === 'clients') renderClientsTab();
+  if (currentTab === 'http') renderHttpTab();
+  if (currentTab === 'anomalies') renderAnomaliesTab();
 }
 
 // Chart Initialization with Chart.js
 function initCharts() {
-  // Chart 1: Protocol Breakdown
   const ctxProto = document.getElementById('chart-proto')?.getContext('2d');
   if (ctxProto) {
     charts.proto = new Chart(ctxProto, {
@@ -235,7 +371,6 @@ function initCharts() {
     });
   }
 
-  // Chart 2: Client Throughput Bar Chart
   const ctxThroughput = document.getElementById('chart-throughput')?.getContext('2d');
   if (ctxThroughput) {
     charts.throughput = new Chart(ctxThroughput, {

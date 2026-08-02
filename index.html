@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PacketPulse — PCAP Traffic & HTTP Payload Analyzer</title>
-  <meta name="description" content="High-Performance Network Traffic Telemetry Analyzer & PCAP HTTP Payload Inspector">
+  <title>AetherPulse — Cyber Network Telemetry Pro</title>
+  <meta name="description" content="High-Performance Cyber Network Telemetry Analyzer & PCAP HTTP Payload Inspector">
   
   <!-- FontAwesome & Chart.js CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -18,16 +18,24 @@
     <div class="brand-wrap">
       <div class="brand-icon">⚡</div>
       <div class="brand-text">
-        <h2>PacketPulse</h2>
-        <p>Telemetry Engine v1.0</p>
+        <h2>AetherPulse</h2>
+        <p>Cyber Telemetry v1.0</p>
       </div>
     </div>
 
     <nav class="nav-menu">
-      <div class="nav-item active"><i class="fa-solid fa-chart-line"></i> Dashboard</div>
-      <div class="nav-item"><i class="fa-solid fa-network-wired"></i> Concurrent Clients</div>
-      <div class="nav-item"><i class="fa-solid fa-code"></i> HTTP Inspector</div>
-      <div class="nav-item"><i class="fa-solid fa-shield-halved"></i> Anomaly Alerts</div>
+      <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <i class="fa-solid fa-chart-line"></i> Dashboard
+      </div>
+      <div class="nav-item" data-tab="clients" onclick="switchTab('clients')">
+        <i class="fa-solid fa-network-wired"></i> Concurrent Clients
+      </div>
+      <div class="nav-item" data-tab="http" onclick="switchTab('http')">
+        <i class="fa-solid fa-code"></i> HTTP Inspector
+      </div>
+      <div class="nav-item" data-tab="anomalies" onclick="switchTab('anomalies')">
+        <i class="fa-solid fa-shield-halved"></i> Anomaly Alerts
+      </div>
     </nav>
 
     <div class="engine-status-box">
@@ -45,8 +53,8 @@
     <!-- Topbar Header -->
     <header class="topbar-header">
       <div class="topbar-title">
-        <h1>PCAP Network Telemetry Analyzer</h1>
-        <p>Real-time packet inspection & HTTP payload diagnostics</p>
+        <h1 id="page-title">AetherPulse — Cyber Network Telemetry Pro</h1>
+        <p id="page-subtitle">Real-time packet inspection & HTTP payload diagnostics</p>
       </div>
       <div class="controls-row">
         <button class="btn-cyber btn-cyan" onclick="captureSimulatedPacket()">
@@ -58,97 +66,201 @@
       </div>
     </header>
 
-    <!-- Stats Grid -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Total Ingested Packets</div>
-        <div class="stat-value" id="stat-total-packets">0</div>
-        <div class="stat-sub">Ingested PCAP traces</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Total Bandwidth</div>
-        <div class="stat-value" id="stat-total-bytes">0 KB</div>
-        <div class="stat-sub">Aggregated client payload</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">HTTP Telemetry Frames</div>
-        <div class="stat-value" id="stat-http-count" style="color:var(--accent-green);">0</div>
-        <div class="stat-sub">HTTP/1.1 Parsed Payloads</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Flagged Anomalies</div>
-        <div class="stat-value" id="stat-anomaly-count" style="color:var(--accent-warn);">0</div>
-        <div class="stat-sub">High payload / Error codes</div>
-      </div>
-    </section>
-
-    <!-- Visualizations & Client List -->
-    <section class="grid-2">
-      <!-- Client Throughput Chart -->
-      <div class="card-panel">
-        <div class="panel-header">
-          <div class="panel-title"><i class="fa-solid fa-chart-column" style="color:var(--accent-cyan);"></i> Concurrent Client Bandwidth Throughput</div>
+    <!-- ===== TAB 1: DASHBOARD ===== -->
+    <div class="tab-page active" id="tab-dashboard">
+      <!-- Stats Grid -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Ingested Packets</div>
+          <div class="stat-value" id="stat-total-packets">0</div>
+          <div class="stat-sub">Ingested PCAP traces</div>
         </div>
-        <canvas id="chart-throughput" height="130"></canvas>
-      </div>
-
-      <!-- Protocol Breakdown -->
-      <div class="card-panel">
-        <div class="panel-header">
-          <div class="panel-title"><i class="fa-solid fa-pie-chart" style="color:var(--accent-purple);"></i> Protocol Breakdown</div>
+        <div class="stat-card">
+          <div class="stat-label">Total Bandwidth</div>
+          <div class="stat-value" id="stat-total-bytes">0 KB</div>
+          <div class="stat-sub">Aggregated client payload</div>
         </div>
-        <canvas id="chart-proto" height="140"></canvas>
-      </div>
-    </section>
+        <div class="stat-card">
+          <div class="stat-label">HTTP Telemetry Frames</div>
+          <div class="stat-value" id="stat-http-count" style="color:var(--accent-green);">0</div>
+          <div class="stat-sub">HTTP/1.1 Parsed Payloads</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Flagged Anomalies</div>
+          <div class="stat-value" id="stat-anomaly-count" style="color:var(--accent-warn);">0</div>
+          <div class="stat-sub">High payload / Error codes</div>
+        </div>
+      </section>
 
-    <!-- Concurrent Clients & Deep Inspection Row -->
-    <section class="grid-2">
-      <!-- Deep Packet Table -->
-      <div class="card-panel">
-        <div class="panel-header">
-          <div class="panel-title"><i class="fa-solid fa-list-check" style="color:var(--accent-cyan);"></i> Ingested Packet Telemetry Stream</div>
-          <div style="display:flex; gap:10px;">
-            <select id="filter-proto" style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px;">
-              <option value="ALL">All Protocols</option>
-              <option value="HTTP">HTTP Only</option>
-              <option value="TCP">TCP Only</option>
-              <option value="UDP">UDP Only</option>
-            </select>
-            <input type="text" id="filter-search" placeholder="Filter by IP / URI..." style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px; width:170px;">
+      <!-- Visualizations & Client List -->
+      <section class="grid-2" style="margin-top: 24px;">
+        <!-- Client Throughput Chart -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-title"><i class="fa-solid fa-chart-column" style="color:var(--accent-cyan);"></i> Concurrent Client Bandwidth Throughput</div>
+          </div>
+          <canvas id="chart-throughput" height="130"></canvas>
+        </div>
+
+        <!-- Protocol Breakdown -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-title"><i class="fa-solid fa-pie-chart" style="color:var(--accent-purple);"></i> Protocol Breakdown</div>
+          </div>
+          <canvas id="chart-proto" height="140"></canvas>
+        </div>
+      </section>
+
+      <!-- Ingested Packet Telemetry Stream Row -->
+      <section class="grid-2" style="margin-top: 24px;">
+        <!-- Deep Packet Table -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-title"><i class="fa-solid fa-list-check" style="color:var(--accent-cyan);"></i> Ingested Packet Telemetry Stream</div>
+            <div style="display:flex; gap:10px;">
+              <select id="filter-proto" style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px;">
+                <option value="ALL">All Protocols</option>
+                <option value="HTTP">HTTP Only</option>
+                <option value="TCP">TCP Only</option>
+                <option value="UDP">UDP Only</option>
+              </select>
+              <input type="text" id="filter-search" placeholder="Filter by IP / URI..." style="background:var(--bg-dark); color:#fff; border:1px solid var(--border); padding:6px 12px; border-radius:var(--radius-sm); font-size:12px; width:170px;">
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="packet-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Source (IP:Port)</th>
+                  <th>Destination</th>
+                  <th>Proto</th>
+                  <th>Length</th>
+                  <th>HTTP Request / Status</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="packet-table-body">
+                <!-- Dynamically rendered -->
+              </tbody>
+            </table>
           </div>
         </div>
 
+        <!-- Mini Client Overview Box -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-title"><i class="fa-solid fa-users" style="color:var(--accent-green);"></i> Concurrent Clients (5 Active)</div>
+          </div>
+          <div class="client-list" id="client-list-container">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== TAB 2: CONCURRENT CLIENTS ===== -->
+    <div class="tab-page" id="tab-clients" style="display:none;">
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-network-wired" style="color:var(--accent-cyan);"></i> Active Client Telemetry Matrix</div>
+          <span style="font-size:12px; color:var(--text-muted);">5 Concurrent TCP/UDP Nodes Tracked</span>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:20px; margin-top:16px;" id="full-clients-grid">
+          <!-- Dynamically populated client cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 3: HTTP INSPECTOR ===== -->
+    <div class="tab-page" id="tab-http" style="display:none;">
+      <!-- HTTP Summary Row -->
+      <div class="stats-grid" style="margin-bottom: 24px;">
+        <div class="stat-card">
+          <div class="stat-label">HTTP Frames Parsed</div>
+          <div class="stat-value" id="http-tab-total">0</div>
+          <div class="stat-sub">HTTP/1.1 Payloads</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">200 OK Responses</div>
+          <div class="stat-value" id="http-tab-200" style="color:var(--accent-green);">0</div>
+          <div class="stat-sub">Successful requests</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">404 / Client Errors</div>
+          <div class="stat-value" id="http-tab-404" style="color:var(--accent-orange);">0</div>
+          <div class="stat-sub">URI Not Found</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">500 Server Errors</div>
+          <div class="stat-value" id="http-tab-500" style="color:var(--accent-warn);">0</div>
+          <div class="stat-sub">Internal Server Faults</div>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fa-solid fa-code" style="color:var(--accent-green);"></i> HTTP Telemetry Request & Response Inspector</div>
+        </div>
         <div class="table-wrap">
           <table class="packet-table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Timestamp</th>
-                <th>Source (IP:Port)</th>
-                <th>Destination</th>
-                <th>Proto</th>
-                <th>Length</th>
-                <th>HTTP Request / Status</th>
-                <th>Status</th>
+                <th>Time</th>
+                <th>Method</th>
+                <th>URI Endpoint</th>
+                <th>Response Status</th>
+                <th>Client Source</th>
+                <th>Payload Size</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody id="packet-table-body">
-              <!-- Dynamically rendered -->
+            <tbody id="http-inspector-table-body">
+              <!-- Dynamically populated -->
             </tbody>
           </table>
         </div>
       </div>
+    </div>
 
-      <!-- Concurrent Clients Box -->
+    <!-- ===== TAB 4: ANOMALY ALERTS ===== -->
+    <div class="tab-page" id="tab-anomalies" style="display:none;">
+      <div class="card-panel mb-4" style="border-left: 4px solid var(--accent-warn);">
+        <div class="panel-title" style="color:var(--accent-warn); font-size:16px;">
+          <i class="fa-solid fa-triangle-exclamation"></i> Automated Threat & Anomaly Diagnostics Engine
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:6px;">
+          System automatically monitors throughput spikes (>1100 Bytes), HTTP 500 internal server exceptions, and rapid 404 scanning patterns.
+        </p>
+      </div>
+
       <div class="card-panel">
         <div class="panel-header">
-          <div class="panel-title"><i class="fa-solid fa-users" style="color:var(--accent-green);"></i> Concurrent Clients (5 Active)</div>
+          <div class="panel-title"><i class="fa-solid fa-shield-halved" style="color:var(--accent-warn);"></i> Flagged Anomaly Events & Telemetry Logs</div>
         </div>
-        <div class="client-list" id="client-list-container">
-          <!-- Dynamically rendered -->
+        <div class="table-wrap">
+          <table class="packet-table">
+            <thead>
+              <tr>
+                <th>Event ID</th>
+                <th>Time</th>
+                <th>Client Source IP</th>
+                <th>Anomaly Type</th>
+                <th>Payload Metric</th>
+                <th>Severity Level</th>
+                <th>Diagnostic Action</th>
+              </tr>
+            </thead>
+            <tbody id="anomaly-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
         </div>
       </div>
-    </section>
+    </div>
 
   </main>
 

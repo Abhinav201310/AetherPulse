@@ -61,30 +61,53 @@ body {
 }
 
 .brand-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #00f2fe, #7f00ff);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 22px;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
-  animation: pulseGlow 2.5s ease-in-out infinite alternate;
+  position: relative;
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.5);
+  animation: logoPulse 2.5s ease-in-out infinite alternate;
 }
 
-@keyframes pulseGlow {
-  0% { transform: scale(1); box-shadow: 0 0 12px rgba(0, 242, 254, 0.4); }
-  100% { transform: scale(1.05); box-shadow: 0 0 24px rgba(127, 0, 255, 0.6); }
+.brand-icon::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 16px;
+  background: conic-gradient(from 0deg, transparent 0%, var(--accent-cyan) 50%, var(--accent-purple) 100%);
+  animation: logoSpin 3s linear infinite;
+  z-index: -1;
+  opacity: 0.85;
+}
+
+@keyframes logoSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes logoPulse {
+  0% { transform: scale(1); box-shadow: 0 0 15px rgba(0, 242, 254, 0.4); }
+  100% { transform: scale(1.06); box-shadow: 0 0 30px rgba(127, 0, 255, 0.8); }
 }
 
 .brand-text h2 {
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  background: linear-gradient(90deg, #fff 0%, var(--accent-cyan) 100%);
+  background: linear-gradient(90deg, #ffffff 0%, var(--accent-cyan) 50%, #4facfe 100%);
+  background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  animation: shineText 4s linear infinite;
+}
+
+@keyframes shineText {
+  to { background-position: 200% center; }
 }
 
 .brand-text p {
